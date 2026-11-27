@@ -1,0 +1,94 @@
+{
+  "_comentario": "Fuentes del Banco de Datos del INE (bancodatosene.ine.cl, servicio Datamart.asmx). 'dim_periodo' es la dimension temporal que se usa como filtro; el collector anade el indice del periodo. Cada linea del grid es una categoria de 'filas' y cada columna es una categoria de 'columnas'.",
+  "licencia": {
+    "titulo": "Creative Commons Reconocimiento-CompartirIgual 4.0 (CC BY-SA 4.0)",
+    "atribucion": "Datos: Instituto Nacional de Estadisticas (INE), licencia CC BY-SA 4.0.",
+    "terminos": "https://www.ine.gob.cl/terminos-de-uso-y-licencia-de-datos-abiertos"
+  },
+  "periodo": {
+    "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]"
+  },
+  "ejes": {
+    "region": "[DS REGION].[DS REGION].members",
+    "sexo": "[DS SEXO].[DS SEXO].members"
+  },
+  "fuentes": [
+    {
+      "id": "ocupados_censo2002",
+      "nombre": "Ocupados (estimacion censo 2002) por region y sexo",
+      "dim": 1,
+      "medida": "[Measures].[ESTIMACION TRIM]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO DATOS OCUPADOS ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "Personas ocupadas, trimestre movil, region x sexo"
+    },
+    {
+      "id": "ocupados_censo2017",
+      "nombre": "Ocupados (estimacion censo 2017, calibrada) por region y sexo",
+      "dim": 1,
+      "medida": "[Measures].[ESTIMACION CAL]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO DATOS OCUPADOS ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "Version calibrada al censo 2017"
+    },
+    {
+      "id": "desocupados_censo2002",
+      "nombre": "Desocupados e inactivos (estimacion censo 2002) por region y sexo",
+      "dim": 2,
+      "medida": "[Measures].[ESTIMACION TRIM]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO DATOS DESOCUPADOS E INACTIVOS ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "Segmento desocupados e inactivos"
+    },
+    {
+      "id": "desocupados_censo2017",
+      "nombre": "Desocupados e inactivos (estimacion censo 2017, calibrada) por region y sexo",
+      "dim": 2,
+      "medida": "[Measures].[ESTIMACION CAL]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO DATOS DESOCUPADOS E INACTIVOS ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "Version calibrada al censo 2017"
+    },
+    {
+      "id": "poblacion_economica_censo2002",
+      "nombre": "Poblacion ekonomica (todas las personas, censo 2002) por region y sexo",
+      "dim": 3,
+      "medida": "[Measures].[ESTIMACION TRIM]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO_DATOS_TODAS_LAS_PERSONAS_ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "POBLACION ECONOMICA = ocupados + desocupados + inactivos"
+    },
+    {
+      "id": "tasa_desocupacion_censo2017",
+      "nombre": "Tasa de desocupacion (censo 2017, calibrada) por region y sexo",
+      "dim": 4,
+      "medida": "[Measures].[TASA DE DESOCUPACION CALIBRADO]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO_DATOS_TODAS_LAS_PERSONAS_ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "Porcentaje"
+    },
+    {
+      "id": "tasa_ocupacion_censo2017",
+      "nombre": "Tasa de ocupacion (censo 2017, calibrada) por region y sexo",
+      "dim": 4,
+      "medida": "[Measures].[TASA DE OCUPACION CALIBRADO]",
+      "filas": "[DS REGION].[DS REGION].members",
+      "columnas": "[DS SEXO].[DS SEXO].members",
+      "cubo": "CUBO_DATOS_TODAS_LAS_PERSONAS_ENE",
+      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
+      "notas": "Porcentaje"
+    }
+  ]
+}
