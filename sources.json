@@ -58,17 +58,6 @@
       "notas": "Version calibrada al censo 2017"
     },
     {
-      "id": "poblacion_economica_censo2002",
-      "nombre": "Poblacion ekonomica (todas las personas, censo 2002) por region y sexo",
-      "dim": 3,
-      "medida": "[Measures].[ESTIMACION TRIM]",
-      "filas": "[DS REGION].[DS REGION].members",
-      "columnas": "[DS SEXO].[DS SEXO].members",
-      "cubo": "CUBO_DATOS_TODAS_LAS_PERSONAS_ENE",
-      "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
-      "notas": "POBLACION ECONOMICA = ocupados + desocupados + inactivos"
-    },
-    {
       "id": "tasa_desocupacion_censo2017",
       "nombre": "Tasa de desocupacion (censo 2017, calibrada) por region y sexo",
       "dim": 4,

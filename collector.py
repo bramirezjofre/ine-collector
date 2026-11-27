@@ -334,6 +334,17 @@ def run(conn: sqlite3.Connection, only: str | None, full: bool, dry: bool, venta
                 continue
 
             header, rows = parse_grid(body)
+            if not rows:
+                # El servidor devuelve HTTP 200 con una tabla vacia cuando el cubo
+                # no tiene dato para ese periodo: no es un cambio ni un error.
+                log(f"   [{etiqueta}] sin dato (grid vacio)")
+                if not dry:
+                    conn.execute("""INSERT INTO fetches (source_id,periodo_idx,fetched_at,http_status,
+                                   bytes,sha256,cambio,filas,nota) VALUES (?,?,?,?,?,?,?,?,?)""",
+                                 (sid, idx, datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                  status, len(body), None, 0, 0,
+                                  "grid vacio: el cubo no tiene dato para este periodo"))
+                continue
             digest = grid_hash(header, rows)
             previo = conn.execute(
                 """SELECT sha256 FROM fetches WHERE source_id=? AND periodo_idx=? AND cambio=1
