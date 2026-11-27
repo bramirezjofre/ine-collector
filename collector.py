@@ -269,10 +269,13 @@ def load_sources() -> list[dict]:
     return data["fuentes"]
 
 
-def cmd_init(conn: sqlite3.Connection) -> int:
-    conn.executescript(DDL)
+def sync_sources(conn: sqlite3.Connection) -> list[dict]:
+    """Deja la tabla `sources` igual que sources.json (upsert + borra las retiradas)."""
+    fuentes = load_sources()
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    for src in load_sources():
+    ids = []
+    for src in fuentes:
+        ids.append(src["id"])
         conn.execute(
             """INSERT INTO sources (id,name,dim,medida,filas,columnas,cubo,notas,creado_en)
                VALUES (?,?,?,?,?,?,?,?,?)
@@ -281,9 +284,18 @@ def cmd_init(conn: sqlite3.Connection) -> int:
                  cubo=excluded.cubo, notas=excluded.notas""",
             (src["id"], src["nombre"], int(src["dim"]), src["medida"], src["filas"],
              src["columnas"], src["cubo"], src.get("notas", ""), now))
+    if ids:
+        marcadores = ",".join("?" * len(ids))
+        conn.execute(f"DELETE FROM sources WHERE id NOT IN ({marcadores})", ids)
+    return fuentes
+
+
+def cmd_init(conn: sqlite3.Connection) -> int:
+    conn.executescript(DDL)
+    fuentes = sync_sources(conn)
     conn.execute("INSERT OR REPLACE INTO meta (clave,valor) VALUES ('licencia',?)", (json.dumps(LICENCIA, ensure_ascii=False),))
     conn.commit()
-    print(f"base lista: {DB_PATH}  ({len(load_sources())} fuentes)")
+    print(f"base lista: {DB_PATH}  ({len(fuentes)} fuentes)")
     return 0
 
 
@@ -291,7 +303,8 @@ def cmd_init(conn: sqlite3.Connection) -> int:
 
 def run(conn: sqlite3.Connection, only: str | None, full: bool, dry: bool, ventana: int) -> int:
     conn.executescript(DDL)
-    fuentes = load_sources()
+    fuentes = sync_sources(conn)
+    conn.commit()
     if only:
         fuentes = [s for s in fuentes if s["id"] == only]
         if not fuentes:
