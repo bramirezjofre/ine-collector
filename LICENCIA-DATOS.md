@@ -37,5 +37,6 @@ y el enlace a la licencia.
 
 ## Licencia del codigo
 
-El codigo de este repositorio es de Berna (MIT salvo que se indique otra cosa).
-La licencia de los **datos** es la del INE, independiente del codigo.
+El codigo de este repositorio es de Bernardino Ramirez (MIT salvo que se
+indique otra cosa). La licencia de los **datos** es la del INE, independiente
+del codigo.

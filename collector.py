@@ -81,7 +81,12 @@ def _post(method: str, params: dict) -> tuple[int, str]:
 
 
 def call(method: str, params: dict | None = None, polite: bool = True) -> tuple[int, str]:
-    """Llama al servicio con reintentos y espera educada entre peticiones."""
+    """Llama al servicio con reintentos y espera educada entre peticiones.
+
+    Un 500 con 'Value cannot be null' es la respuesta del servidor a "este
+    cubo no tiene dato para ese periodo": es determinista, asi que no se
+    reintenta (tres intentos por periodo serian puro gasto).
+    """
     last = (0, "")
     for attempt in range(RETRIES):
         if polite and attempt == 0:
@@ -92,6 +97,8 @@ def call(method: str, params: dict | None = None, polite: bool = True) -> tuple[
         last = (status, body)
         if status in (400, 404):      # error del cliente: reintentar no arregla nada
             break
+        if status == 500 and "Value cannot be null" in body:
+            break                     # sin dato para este periodo: no es transitorio
         time.sleep(1.5 * (attempt + 1))
     return last
 
@@ -373,15 +380,21 @@ def cmd_status(conn: sqlite3.Connection) -> int:
     for row in conn.execute("SELECT id, name FROM sources ORDER BY id"):
         sid = row["id"]
         ult = conn.execute(
-            """SELECT periodo_idx, periodo, fetched_at, sha256, cambio, filas FROM fetches
+            """SELECT periodo_idx, fetched_at, sha256, cambio, filas FROM fetches
                WHERE source_id=? ORDER BY id DESC LIMIT 1""", (sid,)).fetchone()
+        etiqueta = conn.execute(
+            """SELECT periodo FROM observations WHERE source_id=? AND periodo_idx=?
+               LIMIT 1""", (sid, ult["periodo_idx"] if ult else -1)).fetchone()
         n = conn.execute("SELECT COUNT(*) c FROM observations WHERE source_id=?", (sid,)).fetchone()["c"]
+        fallos = conn.execute(
+            "SELECT COUNT(*) c FROM fetches WHERE source_id=? AND cambio=0 AND sha256 IS NULL",
+            (sid,)).fetchone()["c"]
         if ult is None:
             print(f"   {sid}: sin datos")
             continue
-        print(f"   {sid}: {n} observaciones | ultimo periodo '{ult['periodo']}' "
+        print(f"   {sid}: {n} observaciones | ultimo '{etiqueta['periodo'] if etiqueta else ult['periodo_idx']}' "
               f"({ult['fetched_at']}) | sha={ult['sha256'][:12] if ult['sha256'] else '-'} "
-              f"| cambio={ult['cambio']}")
+              f"| cambio={ult['cambio']} | periodos sin dato={fallos}")
     return 0
 
 

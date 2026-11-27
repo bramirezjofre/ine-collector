@@ -7,8 +7,8 @@
 set -euo pipefail
 
 HOST_DIR="$(cd "$(dirname "$0")" && pwd)"
-REMOTE="${REMOTE:-SamsungS20fe:ine-collector}"
-SSH_HOST="${SSH_HOST:-SamsungS20fe}"
+REMOTE="${REMOTE:-phone-termux:ine-collector}"
+SSH_HOST="${SSH_HOST:-phone-termux}"
 PHONE_DIR="$HOME/ine-collector"
 
 cd "$HOST_DIR"

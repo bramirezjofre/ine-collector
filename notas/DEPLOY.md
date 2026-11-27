@@ -23,7 +23,7 @@ Para que el empuje funcione, el repo del telefono tiene que aceptar Actualizacio
 de la rama que esta desplegada:
 
 ```bash
-ssh SamsungS20fe 'cd ~/ine-collector && git config receive.denyCurrentBranch updateInstead'
+ssh phone-termux 'cd ~/ine-collector && git config receive.denyCurrentBranch updateInstead'
 ```
 
 ## Job diario en el telefono
@@ -47,7 +47,12 @@ telefono.
 `crontab` del usuario del servidor:
 
 ```
-40 7 * * * scp -q SamsungS20fe:/data/data/com.termux/files/home/ine-collector/data/ine.sqlite ~/ine-collector/data/phone-ine.sqlite
+40 7 * * * scp -q phone-termux:/data/data/com.termux/files/home/ine-collector/data/ine.sqlite ~/ine-collector/data/phone-ine.sqlite
 ```
 
-El servidor ya tiene la clave del telefono en `~/.ssh/config` (alias `SamsungS20fe`).
+El servidor ya tiene la clave del telefono en `~/.ssh/config` (alias `phone-termux`).
+
+> `phone-termux` es un alias de ejemplo: en tu `~/.ssh/config` debe existir una
+> entrada con ese nombre apuntando al telefono (host, puerto, usuario y clave).
+> `deploy.sh` tambien acepta `SSH_HOST` y `REMOTE` por variable de entorno para
+> no depender del alias.
