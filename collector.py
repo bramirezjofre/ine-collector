@@ -347,16 +347,21 @@ def run(conn: sqlite3.Connection, only: str | None, full: bool, dry: bool, venta
                 continue
 
             header, rows = parse_grid(body)
-            if not rows:
-                # El servidor devuelve HTTP 200 con una tabla vacia cuando el cubo
-                # no tiene dato para ese periodo: no es un cambio ni un error.
-                log(f"   [{etiqueta}] sin dato (grid vacio)")
+            valores = [to_number(v) for _, vs in rows for v in vs]
+            grid_en_ceros = bool(valores) and all(v == 0 for v in valores if v is not None)
+            if not rows or grid_en_ceros:
+                # Dos formas de "sin dato": tabla vacia, o todos los valores en cero
+                # (el cubo devuelve ceros cuando esa calibracion no aplica al
+                # periodo, p.ej. la serie censo 2002 en los periodos recientes).
+                # Ninguna de las dos es un cambio.
+                motivo = "grid vacio" if not rows else "todos los valores en cero"
+                log(f"   [{etiqueta}] sin dato ({motivo})")
                 if not dry:
                     conn.execute("""INSERT INTO fetches (source_id,periodo_idx,fetched_at,http_status,
                                    bytes,sha256,cambio,filas,nota) VALUES (?,?,?,?,?,?,?,?,?)""",
                                  (sid, idx, datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                   status, len(body), None, 0, 0,
-                                  "grid vacio: el cubo no tiene dato para este periodo"))
+                                  f"sin dato: {motivo}"))
                 continue
             digest = grid_hash(header, rows)
             previo = conn.execute(
@@ -422,7 +427,60 @@ def cmd_status(conn: sqlite3.Connection) -> int:
     return 0
 
 
-def cmd_export(conn: sqlite3.Connection, fmt: str) -> int:
+def build_export(conn: sqlite3.Connection) -> dict:
+    """Payload autocontenido para consumidores externos (ver docs/series-feed.md).
+
+    Cada serie lleva su procedencia: periodo de referencia, sha256 de la ultima
+    descarga con cambios y la licencia con la que el INE publica el dato.
+    """
+    config = {s["id"]: s for s in load_sources()}
+    series = []
+    for row in conn.execute("SELECT id, name FROM sources ORDER BY id"):
+        sid = row["id"]
+        obs = conn.execute(
+            """SELECT periodo, fila, columna, valor FROM observations
+               WHERE source_id=? ORDER BY periodo_idx, fila, columna""", (sid,)).fetchall()
+        if not obs:
+            continue
+        ultimo = conn.execute(
+            """SELECT periodo FROM observations WHERE source_id=?
+               ORDER BY periodo_idx DESC LIMIT 1""", (sid,)).fetchone()
+        sha = conn.execute(
+            """SELECT sha256 FROM fetches WHERE source_id=? AND cambio=1
+               ORDER BY id DESC LIMIT 1""", (sid,)).fetchone()
+        src = config.get(sid, {})
+        series.append({
+            "fuente": sid,
+            "titulo": row["name"],
+            "ejes": {"fila": src.get("fila_nombre", ""), "columna": src.get("columna_nombre", "")},
+            "periodo": ultimo["periodo"] if ultimo else None,
+            "sha256": sha["sha256"] if sha else None,
+            "observaciones": [
+                {"periodo": o["periodo"], "fila": o["fila"], "columna": o["columna"], "valor": o["valor"]}
+                for o in obs
+            ],
+        })
+    return {
+        "generado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "licencia": LICENCIA,
+        "series": series,
+    }
+
+
+def cmd_export(conn: sqlite3.Connection, fmt: str, out: str | None = None) -> int:
+    if fmt == "json":
+        sync_sources(conn)
+        conn.commit()
+        payload = build_export(conn)
+        text = json.dumps(payload, ensure_ascii=False, indent=2)
+        if out:
+            os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+            with open(out, "w", encoding="utf-8") as fh:
+                fh.write(text + "\n")
+            print(f"export escrito: {out} ({len(text)} bytes, {len(payload['series'])} series)")
+        else:
+            print(text)
+        return 0
     rows = conn.execute(
         """SELECT s.name, o.periodo, o.fila, o.columna, o.valor, o.descargado_en
            FROM observations o JOIN sources s ON s.id = o.source_id
@@ -445,7 +503,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="no escribir nada, solo informar")
     ap.add_argument("--source", help="limitar a una fuente")
     ap.add_argument("--ventana", type=int, default=8, help="cuantos periodos recientes verificar (por defecto 8)")
-    ap.add_argument("--format", default="csv", choices=["csv", "tsv"])
+    ap.add_argument("--format", default="csv", choices=["csv", "tsv", "json"])
+    ap.add_argument("--out", help="fichero de salida (solo con --format json)")
     args = ap.parse_args()
 
     conn = db()
@@ -456,7 +515,7 @@ def main() -> int:
     if args.accion == "status":
         return cmd_status(conn)
     if args.accion == "export":
-        return cmd_export(conn, args.format)
+        return cmd_export(conn, args.format, args.out)
     return 1
 
 
