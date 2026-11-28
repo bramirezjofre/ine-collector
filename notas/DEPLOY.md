@@ -56,3 +56,30 @@ El servidor ya tiene la clave del telefono en `~/.ssh/config` (alias `phone-term
 > entrada con ese nombre apuntando al telefono (host, puerto, usuario y clave).
 > `deploy.sh` tambien acepta `SSH_HOST` y `REMOTE` por variable de entorno para
 > no depender del alias.
+
+## El feed hacia Pulso Publico
+
+Pulso Publico (`bramirezjofre/pulso-publico`, desplegado en server-agentes) publica
+series de la Encuesta Nacional de Empleo. Lee un feed JSON generado por este
+recolector.
+
+La cadena, en orden:
+
+1. 07:10 (hora del telefono, UTC-3) el telefono verifica las series y guarda lo que
+   cambio: `run-daily.sh`.
+2. 10:40 UTC este servidor recoge la copia consistente de la base desde el telefono.
+3. 10:45 UTC `push-feed.sh` exporta el feed JSON y lo copia al directorio de datos
+   de Pulso en server-agentes, que lo monta en solo lectura.
+
+El sitio lo expone en `GET /api/series`. El contrato esta en
+`docs/series-feed.md` del proyecto de Pulso.
+
+```bash
+./push-feed.sh                 # envio manual
+tail -f logs/feed.log         # log del envio
+```
+
+Cuidado con una cosa que el Banco de Datos no explica solo: el segmento
+"Desocupados e inactivos" incluye a las personas **inactivas**. La cifra de
+desocupados es la **tasa** (9,8 % en Jul - Sep 2026), nunca ese conteo. Cada
+serie lleva esa advertencia en `notas`, y viaja en el feed.
