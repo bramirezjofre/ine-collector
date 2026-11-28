@@ -24,10 +24,10 @@
       "columnas": "[DS SEXO].[DS SEXO].members",
       "cubo": "CUBO DATOS OCUPADOS ENE",
       "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
-      "notas": "Version calibrada al censo 2017"
+      "notas": "Personas ocupadas. Con la tasa de desocupacion, el denominador es la poblacion economica (ocupados + desocupados e inactivos)."
     },
     {
-      "id": "desocupados_censo2017",
+      "id": "desocupados_e_inactivos_censo2017",
       "fila_nombre": "Region",
       "columna_nombre": "Sexo",
       "nombre": "Desocupados e inactivos (estimacion censo 2017, calibrada) por region y sexo",
@@ -37,7 +37,7 @@
       "columnas": "[DS SEXO].[DS SEXO].members",
       "cubo": "CUBO DATOS DESOCUPADOS E INACTIVOS ENE",
       "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
-      "notas": "Version calibrada al censo 2017"
+      "notas": "AVISO: este segmento incluye a las personas inactivas, no solo a las desocupadas. La cifra de desocupados es la TASA (9,8 % en Jul - Sep 2026), nunca este conteo."
     },
     {
       "id": "tasa_desocupacion_censo2017",
@@ -50,7 +50,7 @@
       "columnas": "[DS SEXO].[DS SEXO].members",
       "cubo": "CUBO_DATOS_TODAS_LAS_PERSONAS_ENE",
       "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
-      "notas": "Porcentaje"
+      "notas": "Porcentaje oficial del INE sobre la poblacion economica (ocupados + desocupados e inactivos)."
     },
     {
       "id": "tasa_ocupacion_censo2017",
@@ -63,7 +63,7 @@
       "columnas": "[DS SEXO].[DS SEXO].members",
       "cubo": "CUBO_DATOS_TODAS_LAS_PERSONAS_ENE",
       "dim_periodo": "[DS TRIMESTRE MOVIL AÑO].[DS TRIMESTRE MOVIL AÑO]",
-      "notas": "Porcentaje"
+      "notas": "Porcentaje oficial del INE sobre la poblacion economica (ocupados + desocupados e inactivos)."
     }
   ]
 }

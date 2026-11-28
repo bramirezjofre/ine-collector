@@ -438,7 +438,7 @@ def build_export(conn: sqlite3.Connection) -> dict:
     for row in conn.execute("SELECT id, name FROM sources ORDER BY id"):
         sid = row["id"]
         obs = conn.execute(
-            """SELECT periodo, fila, columna, valor FROM observations
+            """SELECT periodo_idx, periodo, fila, columna, valor FROM observations
                WHERE source_id=? ORDER BY periodo_idx, fila, columna""", (sid,)).fetchall()
         if not obs:
             continue
@@ -453,10 +453,12 @@ def build_export(conn: sqlite3.Connection) -> dict:
             "fuente": sid,
             "titulo": row["name"],
             "ejes": {"fila": src.get("fila_nombre", ""), "columna": src.get("columna_nombre", "")},
+            "notas": src.get("notas", ""),
             "periodo": ultimo["periodo"] if ultimo else None,
             "sha256": sha["sha256"] if sha else None,
             "observaciones": [
-                {"periodo": o["periodo"], "fila": o["fila"], "columna": o["columna"], "valor": o["valor"]}
+                {"periodo_idx": o["periodo_idx"], "periodo": o["periodo"], "fila": o["fila"],
+                 "columna": o["columna"], "valor": o["valor"]}
                 for o in obs
             ],
         })
