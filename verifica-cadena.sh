@@ -98,7 +98,12 @@ fi
 
 # --- 4) lo que sirve la API ---
 H_API=""
-if curl -fsS --max-time 30 http://192.168.1.5:4321/api/series -o "$TMP/api.json" 2>/dev/null; then
+# La API no es publica: hay que llevar el token de lectura.
+API_TOKEN_FILE="$COLLECTOR_DIR/.api-token"
+if [ ! -f "$API_TOKEN_FILE" ]; then
+  fallo "no hay token de lectura ($API_TOKEN_FILE): no se puede consultar la API"
+elif curl -fsS --max-time 30 http://192.168.1.5:4321/api/series \
+  -H "Authorization: Bearer $(tr -d '\n\r' < "$API_TOKEN_FILE")" -o "$TMP/api.json" 2>/dev/null; then
   H_API="$(huella "$TMP/api.json")"
   ok "API de Pulso: responde 200 ($(resumen "$TMP/api.json"))"
 else

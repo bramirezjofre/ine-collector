@@ -1,8 +1,9 @@
 data/
 logs/
-# Credenciales de la ingesta (URL y token): no se versionan
+# Credenciales (URL, token de ingesta y token de lectura): no se versionan
 .ingest-url
 .ingest-token
+.api-token
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
