@@ -83,8 +83,28 @@ le de donde le lleguen.
 
 ```bash
 ./push-feed.sh                 # envio manual
-tail -f logs/feed.log         # log del envio
+tail -f logs/feed.log         # log del envio (en el servidor)
 ```
+
+Los credenciales van en tres ficheros del repo, **con permisos 600 y sin
+versionar**:
+
+| Fichero | Que es | En quien |
+|---|---|---|
+| `.ingest-url` | `http://<host>:<puerto>/api/ingesta/series` | telefono y servidor |
+| `.ingest-token` | token de escritura (`SERIES_INGEST_TOKEN`) | telefono y servidor |
+| `.api-token` | token de lectura (`SERIES_API_TOKEN`), para `GET /api/series` | telefono y servidor |
+
+```bash
+printf '%s' 'http://192.168.1.5:4321/api/ingesta/series' > .ingest-url
+printf '%s' '<token de escritura>' > .ingest-token
+printf '%s' '<token de lectura>'    > .api-token
+chmod 600 .ingest-url .ingest-token .api-token
+```
+
+El sitio guarda los mismos valores en su `.env` (junto a `compose.yml`, no
+versionado): `SERIES_INGEST_TOKEN`, `SERIES_API_TOKEN` y `SESSION_SECRET`.
+Ver `README.md` del proyecto de Pulso.
 
 Cuidado con una cosa que el Banco de Datos no explica solo: el segmento
 "Desocupados e inactivos" incluye a las personas **inactivas**. La cifra de

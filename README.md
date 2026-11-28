@@ -64,6 +64,42 @@ Solo usa la biblioteca estandar: corre en Termux (Android) sin instalar nada.
 - `fetches` — bitacora: fecha, HTTP, bytes, sha256, si hubo cambio, licencia aplicada.
 - `meta` — licencia y notas de procedencia.
 
+## Publicar el feed en Pulso Publico
+
+El sitio de Pulso Publico expone `POST /api/ingesta/series` con token. Este
+recolector le **empuja** el feed, en vez de que el sitio lo busque: asi el
+sitio es autonomo y funciona igual en la LAN que cuando se despliegue en un
+VPS.
+
+Tres ficheros, **con permisos 600 y sin versionar** (estan en el `.gitignore`):
+
+| Fichero | Que es |
+|---|---|
+| `.ingest-url` | URL del endpoint: `http://<host>:<puerto>/api/ingesta/series` |
+| `.ingest-token` | token de escritura (`SERIES_INGEST_TOKEN` del sitio) |
+| `.api-token` | token de lectura (`SERIES_API_TOKEN`), para consultar `GET /api/series` |
+
+```bash
+printf '%s' 'http://192.168.1.5:4321/api/ingesta/series' > .ingest-url
+printf '%s' '<token de escritura>' > .ingest-token
+printf '%s' '<token de lectura>'    > .api-token
+chmod 600 .ingest-url .ingest-token .api-token
+
+./push-feed.sh            # exporta el feed y lo envia (con reintentos)
+tail -f logs/push.log
+```
+
+El mismo script funciona en el servidor como red de seguridad, apuntando
+`INE_COLLECTOR_DB` a la copia de la base:
+
+```bash
+INE_COLLECTOR_DB=~/ine-collector/data/phone-ine.sqlite ./push-feed.sh
+```
+
+Los tokens los genera el sitio (`openssl rand -hex 32`) y se distribuyen por
+SSH, nunca por un canal que las guarde. Cuando el sitio se mueva al VPS hay
+que cambiar `.ingest-url` a la URL publica.
+
 ## Etiqueta y buena conducta
 
 - Una peticion cada ~1,2 s con jitter, una sola IP, sin rotacion, sin pool paralelo.
