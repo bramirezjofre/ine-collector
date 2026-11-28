@@ -10,6 +10,7 @@
 set -uo pipefail
 
 FALLOS=0
+COLLECTOR_DIR="$(cd "$(dirname "$0")" && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -73,13 +74,26 @@ else
   fallo "servidor: no hay copia de la base"
 fi
 
-# --- 3) el feed en server-agentes ---
+# --- 3) el feed en server-agentes (lo que guardo el sitio) ---
 H_FEED=""
 if scp -q server-agentes:/mnt/data/proyectosGIT/pulso-publico/data/series.json "$TMP/feed.json" 2>/dev/null; then
   H_FEED="$(huella "$TMP/feed.json")"
-  ok "server-agentes: feed descargado ($(resumen "$TMP/feed.json"), generado $(python3 -c "import json;print(json.load(open('$TMP/feed.json'))['generado_en'])"))"
+  ok "server-agentes: feed del sitio ($(resumen "$TMP/feed.json"), generado $(python3 -c "import json;print(json.load(open('$TMP/feed.json'))['generado_en'])"))"
 else
-  fallo "server-agentes: no se pudo descargar el feed"
+  H_FEED=""; fallo "server-agentes: no se pudo descargar el feed"
+fi
+
+# --- 3b) el push funciona: se reenvia la copia local (es idempotente) ---
+if [ -n "$H_SRV" ] && [ -f "$COLLECTOR_DIR/.ingest-token" ] && [ -f "$COLLECTOR_DIR/.ingest-url" ]; then
+  CODIGO_PUSH=$(curl -sS --max-time 60 -o /dev/null -w '%{http_code}' -X POST \
+    "$(tr -d '\n\r' < "$COLLECTOR_DIR/.ingest-url")" \
+    -H "Authorization: Bearer $(tr -d '\n\r' < "$COLLECTOR_DIR/.ingest-token")" \
+    -H 'Content-Type: application/json' \
+    --data-binary "@$TMP/servidor.json" 2>/dev/null)
+  [ "$CODIGO_PUSH" = "200" ] && ok "el push al sitio funciona (HTTP 200, es idempotente)" \
+    || fallo "el push al sitio fallo (HTTP $CODIGO_PUSH)"
+else
+  info "sin credenciales de push en este servidor: no se prueba el push"
 fi
 
 # --- 4) lo que sirve la API ---
@@ -94,8 +108,8 @@ fi
 # --- invariantes ---
 echo
 if [ -n "$H_SRV" ] && [ -n "$H_FEED" ]; then
-  [ "$H_SRV" = "$H_FEED" ] && ok "el feed de server-agentes sale de la copia del servidor" \
-    || fallo "el feed NO coincide con la copia del servidor ($H_SRV vs $H_FEED)"
+  [ "$H_SRV" = "$H_FEED" ] && ok "el feed que guarda el sitio coincide con la copia del servidor" \
+    || fallo "el feed del sitio NO coincide con la copia del servidor ($H_SRV vs $H_FEED)"
 fi
 if [ -n "$H_FEED" ] && [ -n "$H_API" ]; then
   [ "$H_FEED" = "$H_API" ] && ok "la API sirve exactamente el feed desplegado" \

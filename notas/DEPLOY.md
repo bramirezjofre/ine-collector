@@ -67,12 +67,19 @@ La cadena, en orden:
 
 1. 07:10 (hora del telefono, UTC-3) el telefono verifica las series y guarda lo que
    cambio: `run-daily.sh`.
-2. 10:40 UTC este servidor recoge la copia consistente de la base desde el telefono.
-3. 10:45 UTC `push-feed.sh` exporta el feed JSON y lo copia al directorio de datos
-   de Pulso en server-agentes, que lo monta en solo lectura.
+2. 07:40 UTC-3 el telefono **empuja** el feed al sitio: `POST /api/ingesta/series`
+   con token. Si el sitio estaba caido, reintenta a las 10:45 UTC desde este
+   servidor, que tiene la copia de la base.
+3. 10:40 UTC este servidor recoge la copia consistente de la base desde el telefono.
+4. 10:50 UTC `verifica-cadena.sh` comprueba los cuatro eslabones.
 
-El sitio lo expone en `GET /api/series`. El contrato esta en
+El sitio expone el feed en `GET /api/series`. El contrato esta en
 `docs/series-feed.md` del proyecto de Pulso.
+
+**Por que push y no pull:** el sitio se va a desplegar en un VPS. Si el sitio
+tuviera que ir a buscar el feed a una maquina de la LAN, en produccion no
+funcionaria. Con el push, el sitio es autonomo: recibe los datos y los guarda,
+le de donde le lleguen.
 
 ```bash
 ./push-feed.sh                 # envio manual
